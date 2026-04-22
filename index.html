@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mục Tiêu Tuần</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0c0c0f;
+    --surface: #13131a;
+    --surface2: #1a1a24;
+    --border: #2a2a3a;
+    --accent: #6c63ff;
+    --accent2: #ff6b6b;
+    --green: #00e5a0;
+    --yellow: #ffd166;
+    --text: #e8e8f0;
+    --muted: #6b6b80;
+    --todo: #6c63ff;
+    --doing: #ffd166;
+    --done: #00e5a0;
+    --blocked: #ff6b6b;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* BG texture */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: 
+      radial-gradient(ellipse 80% 40% at 20% 10%, rgba(108,99,255,0.08) 0%, transparent 60%),
+      radial-gradient(ellipse 60% 50% at 80% 80%, rgba(0,229,160,0.05) 0%, transparent 60%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .app { position: relative; z-index: 1; max-width: 860px; margin: 0 auto; padding: 40px 20px 80px; }
+
+  /* Header */
+  .header { margin-bottom: 40px; }
+  .header-top { display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 8px; }
+  .title { font-family: 'Bebas Neue', sans-serif; font-size: clamp(42px, 8vw, 72px); letter-spacing: 2px; line-height: 1; color: var(--text); }
+  .title span { color: var(--accent); }
+  .week-badge {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    padding: 6px 14px;
+    border-radius: 20px;
+    letter-spacing: 1px;
+    margin-bottom: 8px;
+  }
+  .stats-bar {
+    display: flex; gap: 20px; flex-wrap: wrap;
+    padding: 16px 0;
+    border-top: 1px solid var(--border);
+  }
+  .stat { display: flex; align-items: center; gap: 8px; }
+  .stat-dot { width: 8px; height: 8px; border-radius: 50%; }
+  .stat-label { font-size: 13px; color: var(--muted); }
+  .stat-val { font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 600; }
+
+  /* Progress bar */
+  .progress-wrap { margin-bottom: 32px; }
+  .progress-header { display: flex; justify-content: space-between; margin-bottom: 8px; }
+  .progress-label { font-size: 12px; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; }
+  .progress-pct { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--green); font-weight: 600; }
+  .progress-track {
+    height: 4px; background: var(--surface2); border-radius: 99px; overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%; background: linear-gradient(90deg, var(--accent), var(--green));
+    border-radius: 99px; transition: width 0.6s cubic-bezier(0.34,1.56,0.64,1);
+  }
+
+  /* Add form */
+  .add-form {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+    margin-bottom: 28px;
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    align-items: flex-end;
+  }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; font-weight: 600; }
+  .field input, .field select {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .field input:focus, .field select:focus { border-color: var(--accent); }
+  .field input { width: 300px; max-width: 100%; }
+  .field select { min-width: 140px; }
+  .field select option { background: #1a1a24; }
+
+  .btn-add {
+    padding: 10px 24px;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    letter-spacing: 0.3px;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+  .btn-add:hover { background: #7c74ff; transform: translateY(-1px); }
+  .btn-add:active { transform: translateY(0); }
+
+  /* Filter tabs */
+  .filters { display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; }
+  .filter-btn {
+    padding: 7px 16px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .filter-btn.active, .filter-btn:hover {
+    color: var(--text);
+    border-color: var(--accent);
+    background: rgba(108,99,255,0.12);
+  }
+
+  /* Goal list */
+  .goals-list { display: flex; flex-direction: column; gap: 10px; }
+
+  .goal-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px 18px;
+    display: grid;
+    grid-template-columns: auto 1fr auto auto;
+    align-items: center;
+    gap: 14px;
+    transition: all 0.25s;
+    animation: slideIn 0.3s ease;
+  }
+  .goal-item:hover { border-color: rgba(108,99,255,0.3); background: var(--surface2); }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(-8px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* State indicator */
+  .state-pill {
+    display: flex; align-items: center; gap: 6px;
+    padding: 5px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+    cursor: pointer;
+    border: none;
+    transition: all 0.2s;
+    white-space: nowrap;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .state-pill .dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+
+  .state-todo    { background: rgba(108,99,255,0.15); color: var(--todo); }
+  .state-doing   { background: rgba(255,209,102,0.15); color: var(--yellow); }
+  .state-done    { background: rgba(0,229,160,0.15); color: var(--green); }
+  .state-blocked { background: rgba(255,107,107,0.15); color: var(--accent2); }
+
+  .dot-todo    { background: var(--todo); }
+  .dot-doing   { background: var(--yellow); }
+  .dot-done    { background: var(--green); }
+  .dot-blocked { background: var(--accent2); }
+
+  .goal-name {
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.4;
+  }
+  .goal-name.done-text { text-decoration: line-through; color: var(--muted); }
+
+  .goal-category {
+    font-size: 11px;
+    color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+    letter-spacing: 0.5px;
+  }
+
+  .goal-meta { display: flex; flex-direction: column; gap: 2px; }
+
+  .btn-delete {
+    background: transparent;
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+    width: 28px; height: 28px;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+    transition: all 0.2s;
+    flex-shrink: 0;
+  }
+  .btn-delete:hover { background: rgba(255,107,107,0.15); color: var(--accent2); }
+
+  /* Empty state */
+  .empty {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--muted);
+    border: 1px dashed var(--border);
+    border-radius: 16px;
+  }
+  .empty-icon { font-size: 40px; margin-bottom: 12px; }
+  .empty-text { font-size: 14px; }
+
+  /* Section dividers */
+  .section-label {
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-weight: 600;
+    margin: 24px 0 10px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .section-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  @media (max-width: 600px) {
+    .goal-item { grid-template-columns: auto 1fr; grid-template-rows: auto auto; }
+    .btn-delete { grid-column: 2; grid-row: 2; justify-self: end; }
+    .goal-meta { grid-column: 1 / -1; }
+    .add-form { flex-direction: column; }
+    .field input { width: 100%; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <div class="header-top">
+      <div class="title">MỤC TIÊU <span>TUẦN</span></div>
+      <div class="week-badge" id="weekBadge">TUẦN 00 · 2025</div>
+    </div>
+    <div class="stats-bar" id="statsBar"></div>
+  </div>
+
+  <div class="progress-wrap">
+    <div class="progress-header">
+      <span class="progress-label">Tiến độ hoàn thành</span>
+      <span class="progress-pct" id="pctText">0%</span>
+    </div>
+    <div class="progress-track">
+      <div class="progress-fill" id="progressFill" style="width:0%"></div>
+    </div>
+  </div>
+
+  <div class="add-form">
+    <div class="field">
+      <label>Mục tiêu</label>
+      <input type="text" id="goalInput" placeholder="Nhập mục tiêu tuần này…" />
+    </div>
+    <div class="field">
+      <label>Danh mục</label>
+      <select id="catSelect">
+        <option value="Công việc">💼 Công việc</option>
+        <option value="Marketing">📣 Marketing</option>
+        <option value="Doanh số">💰 Doanh số</option>
+        <option value="Nội dung">🎬 Nội dung</option>
+        <option value="Cá nhân">🧘 Cá nhân</option>
+        <option value="Học tập">📚 Học tập</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Trạng thái</label>
+      <select id="stateSelect">
+        <option value="todo">⬜ Chưa làm</option>
+        <option value="doing">🔄 Đang làm</option>
+        <option value="done">✅ Hoàn thành</option>
+        <option value="blocked">🚫 Bị chặn</option>
+      </select>
+    </div>
+    <button class="btn-add" onclick="addGoal()">+ Thêm</button>
+  </div>
+
+  <div class="filters" id="filters">
+    <button class="filter-btn active" data-filter="all" onclick="setFilter('all', this)">Tất cả</button>
+    <button class="filter-btn" data-filter="todo" onclick="setFilter('todo', this)">Chưa làm</button>
+    <button class="filter-btn" data-filter="doing" onclick="setFilter('doing', this)">Đang làm</button>
+    <button class="filter-btn" data-filter="done" onclick="setFilter('done', this)">Hoàn thành</button>
+    <button class="filter-btn" data-filter="blocked" onclick="setFilter('blocked', this)">Bị chặn</button>
+  </div>
+
+  <div class="goals-list" id="goalsList"></div>
+</div>
+
+<script>
+const STATE_CONFIG = {
+  todo:    { label: 'Chưa làm',  next: 'doing',   cls: 'state-todo',    dot: 'dot-todo'    },
+  doing:   { label: 'Đang làm',  next: 'done',    cls: 'state-doing',   dot: 'dot-doing'   },
+  done:    { label: 'Hoàn thành',next: 'todo',    cls: 'state-done',    dot: 'dot-done'    },
+  blocked: { label: 'Bị chặn',   next: 'todo',    cls: 'state-blocked', dot: 'dot-blocked' },
+};
+
+let goals = JSON.parse(localStorage.getItem('weekGoals') || '[]');
+let currentFilter = 'all';
+
+function getWeekLabel() {
+  const now = new Date();
+  const start = new Date(now.getFullYear(), 0, 1);
+  const week = Math.ceil(((now - start) / 86400000 + start.getDay() + 1) / 7);
+  return `TUẦN ${String(week).padStart(2,'0')} · ${now.getFullYear()}`;
+}
+
+function save() { localStorage.setItem('weekGoals', JSON.stringify(goals)); }
+
+function addGoal() {
+  const name = document.getElementById('goalInput').value.trim();
+  if (!name) return;
+  goals.unshift({
+    id: Date.now(),
+    name,
+    category: document.getElementById('catSelect').value,
+    state: document.getElementById('stateSelect').value,
+    createdAt: new Date().toISOString()
+  });
+  document.getElementById('goalInput').value = '';
+  save(); render();
+}
+
+function toggleState(id) {
+  const g = goals.find(x => x.id === id);
+  if (!g) return;
+  const states = ['todo','doing','done','blocked'];
+  const idx = states.indexOf(g.state);
+  g.state = states[(idx + 1) % states.length];
+  save(); render();
+}
+
+function setStateMenu(id, state) {
+  const g = goals.find(x => x.id === id);
+  if (!g) return;
+  g.state = state;
+  save(); render();
+}
+
+function deleteGoal(id) {
+  goals = goals.filter(x => x.id !== id);
+  save(); render();
+}
+
+function setFilter(f, btn) {
+  currentFilter = f;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  render();
+}
+
+function render() {
+  document.getElementById('weekBadge').textContent = getWeekLabel();
+
+  const counts = { todo: 0, doing: 0, done: 0, blocked: 0 };
+  goals.forEach(g => counts[g.state]++);
+
+  const total = goals.length;
+  const pct = total ? Math.round((counts.done / total) * 100) : 0;
+  document.getElementById('pctText').textContent = pct + '%';
+  document.getElementById('progressFill').style.width = pct + '%';
+
+  document.getElementById('statsBar').innerHTML = [
+    { key:'todo', label:'Chưa làm' },
+    { key:'doing', label:'Đang làm' },
+    { key:'done', label:'Hoàn thành' },
+    { key:'blocked', label:'Bị chặn' },
+  ].map(s => `
+    <div class="stat">
+      <div class="stat-dot ${STATE_CONFIG[s.key].dot}"></div>
+      <span class="stat-label">${s.label}</span>
+      <span class="stat-val">${counts[s.key]}</span>
+    </div>
+  `).join('');
+
+  const filtered = currentFilter === 'all' ? goals : goals.filter(g => g.state === currentFilter);
+  const list = document.getElementById('goalsList');
+
+  if (!filtered.length) {
+    list.innerHTML = `<div class="empty"><div class="empty-icon">🎯</div><div class="empty-text">Chưa có mục tiêu nào${currentFilter !== 'all' ? ' ở trạng thái này' : ''}. Thêm ngay!</div></div>`;
+    return;
+  }
+
+  // Group by state when showing all
+  if (currentFilter === 'all') {
+    const order = ['doing','todo','blocked','done'];
+    const grouped = {};
+    order.forEach(s => { grouped[s] = filtered.filter(g => g.state === s); });
+    const sectionTitles = { doing:'🔄 Đang làm', todo:'⬜ Chưa làm', blocked:'🚫 Bị chặn', done:'✅ Hoàn thành' };
+    list.innerHTML = order.map(s => {
+      if (!grouped[s].length) return '';
+      return `<div class="section-label">${sectionTitles[s]}</div>` + grouped[s].map(g => goalCard(g)).join('');
+    }).join('');
+  } else {
+    list.innerHTML = filtered.map(g => goalCard(g)).join('');
+  }
+}
+
+function goalCard(g) {
+  const cfg = STATE_CONFIG[g.state];
+  const states = ['todo','doing','done','blocked'];
+  const stateOpts = states.map(s => `
+    <div onclick="event.stopPropagation(); setStateMenu(${g.id},'${s}')" style="
+      padding:8px 14px; cursor:pointer; font-size:13px; display:flex; align-items:center; gap:8px;
+      color:${s===g.state ? 'var(--text)' : 'var(--muted)'};
+      background:${s===g.state ? 'rgba(108,99,255,0.15)' : 'transparent'};
+    " onmouseover="this.style.background='rgba(108,99,255,0.1)'" onmouseout="this.style.background='${s===g.state?'rgba(108,99,255,0.15)':'transparent'}'">
+      <span class="dot ${STATE_CONFIG[s].dot}" style="width:6px;height:6px;border-radius:50%;display:inline-block;background:var(--${s==='todo'?'todo':s==='doing'?'yellow':s==='done'?'green':'accent2'})"></span>
+      ${STATE_CONFIG[s].label}
+    </div>
+  `).join('');
+
+  return `
+  <div class="goal-item" id="gi-${g.id}">
+    <button class="state-pill ${cfg.cls}" onclick="toggleState(${g.id})" title="Click để đổi trạng thái">
+      <span class="dot ${cfg.dot}"></span>
+      ${cfg.label}
+    </button>
+    <div class="goal-meta">
+      <div class="goal-name ${g.state==='done'?'done-text':''}">${g.name}</div>
+      <div class="goal-category">${g.category}</div>
+    </div>
+    <div style="position:relative">
+      <button onclick="toggleDropdown(${g.id})" style="background:var(--surface2);border:1px solid var(--border);color:var(--muted);padding:5px 10px;border-radius:8px;cursor:pointer;font-size:12px;font-family:'DM Sans',sans-serif;" title="Đổi trạng thái">▾</button>
+      <div id="dd-${g.id}" style="display:none;position:absolute;right:0;top:32px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;z-index:99;min-width:150px;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,0.4)">
+        ${stateOpts}
+      </div>
+    </div>
+    <button class="btn-delete" onclick="deleteGoal(${g.id})" title="Xóa">×</button>
+  </div>`;
+}
+
+function toggleDropdown(id) {
+  const dd = document.getElementById('dd-' + id);
+  const allDDs = document.querySelectorAll('[id^="dd-"]');
+  allDDs.forEach(d => { if (d.id !== 'dd-' + id) d.style.display = 'none'; });
+  dd.style.display = dd.style.display === 'none' ? 'block' : 'none';
+}
+
+document.addEventListener('click', () => {
+  document.querySelectorAll('[id^="dd-"]').forEach(d => d.style.display = 'none');
+});
+
+document.getElementById('goalInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') addGoal();
+});
+
+// Default goals for first run
+if (!goals.length) {
+  goals = [
+    { id: 1, name: 'Lên kế hoạch nội dung tuần cho fanpage bún bò', category: 'Nội dung', state: 'done', createdAt: new Date().toISOString() },
+    { id: 2, name: 'Chạy chiến dịch quảng cáo Facebook cho khách hàng mới', category: 'Marketing', state: 'doing', createdAt: new Date().toISOString() },
+    { id: 3, name: 'Hoàn thiện module AI Analyst cho LiveHub', category: 'Công việc', state: 'doing', createdAt: new Date().toISOString() },
+    { id: 4, name: 'Review báo cáo doanh thu tháng với team', category: 'Doanh số', state: 'todo', createdAt: new Date().toISOString() },
+    { id: 5, name: 'Test pipeline tự động đăng ảnh Google Sheets → Facebook', category: 'Công việc', state: 'blocked', createdAt: new Date().toISOString() },
+  ];
+  save();
+}
+
+render();
+</script>
+</body>
+</html>
